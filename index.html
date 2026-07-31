@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLIGO - User Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800">
+
+  <!-- Header -->
+  <header class="bg-gray-900 text-white p-4 shadow-lg border-b border-gray-800 sticky top-0 z-50">
+    <div class="max-w-md mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <span class="text-2xl font-black text-blue-500 tracking-wider">CLIGO</span>
+        <span class="bg-blue-900 text-blue-300 text-[10px] px-2 py-0.5 rounded-full font-bold">USER</span>
+      </div>
+      <div class="flex items-center space-x-2 bg-gray-800 border border-gray-700 px-3 py-1 rounded-full" id="user-profile">
+        <img id="user-photo" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full" alt="Profile">
+        <span id="user-name" class="text-xs font-semibold text-gray-200">User</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto p-4 space-y-4 pb-20">
+
+    <!-- Balance & Trust Score -->
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-white p-4 rounded-xl shadow text-center border-l-4 border-green-500">
+        <p class="text-xs text-gray-500">বর্তমান ব্যালেন্স</p>
+        <h2 class="text-2xl font-black text-green-600">৳ <span id="balance">0.00</span></h2>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow text-center border-l-4 border-blue-500">
+        <p class="text-xs text-gray-500">ট্রাস্ট স্কোর</p>
+        <h2 class="text-2xl font-black text-blue-600"><span id="trust-score">100</span>%</h2>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-gray-300 bg-white rounded-lg p-1 shadow">
+      <button id="tab-tasks" class="flex-1 py-2 text-center font-bold text-blue-600 border-b-2 border-blue-600">টাস্ক</button>
+      <button id="tab-withdraw" class="flex-1 py-2 text-center text-gray-500">উইথড্র</button>
+      <button id="tab-referral" class="flex-1 py-2 text-center text-gray-500">রেফারেল</button>
+      <button id="tab-history" class="flex-1 py-2 text-center text-gray-500">হিস্টোরি</button>
+    </div>
+
+    <!-- TAB 1: TASKS -->
+    <section id="section-tasks" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="font-bold text-gray-700">দৈনিক টাস্ক</h3>
+          <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-bold">সম্পন্ন: <span id="completed-count">0</span>টি</span>
+        </div>
+        
+        <!-- Rate Info Box -->
+        <div class="bg-gray-50 p-2.5 rounded-lg border text-xs text-gray-600 space-y-1 mb-3">
+          <p class="flex justify-between"><span>👍 প্রতি লাইক (Like):</span> <b class="text-green-600">৳০.৩০</b></p>
+          <p class="flex justify-between"><span>👤 প্রতি ফলো (Follow):</span> <b class="text-green-600">৳০.৭০</b></p>
+        </div>
+
+        <button id="start-task-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-lg font-bold shadow hover:opacity-90 transition">
+          নতুন কাজ পান
+        </button>
+      </div>
+
+      <!-- Active Task Container -->
+      <div id="task-container" class="hidden bg-white p-4 rounded-xl shadow space-y-4 border-2 border-blue-500">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h4 id="task-title" class="font-bold text-blue-600"></h4>
+          <span id="task-reward-badge" class="bg-green-100 text-green-700 font-bold px-2.5 py-1 text-xs rounded-full"></span>
+        </div>
+        
+        <p class="text-xs text-gray-600 leading-relaxed" id="task-instruction">
+          ১. নিচের লিংকে ক্লিক করে কাজটি সম্পন্ন করুন。<br>
+          ২. ফিরে এসে "টাকা ক্লাইম করুন" বাটনে চাপ দিন।
+        </p>
+        
+        <!-- Step 1: Open Link -->
+        <a id="task-link" href="#" target="_blank" rel="noopener noreferrer" class="block text-center bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 shadow transition">
+          🚀 কাজ শুরু করুন
+        </a>
+
+        <!-- Timer Box -->
+        <div id="timer-box" class="hidden text-center py-2 bg-yellow-50 rounded-lg border border-yellow-200">
+          <p class="text-xs text-yellow-800">অপেক্ষা করুন: <span id="seconds" class="font-bold text-base text-red-600">3</span> সেকেন্ড</p>
+        </div>
+
+        <!-- Step 2: Claim Coin Button -->
+        <button id="claim-btn" class="hidden w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700 shadow transition">
+          💰 ৳ টাকা ক্লাইম করুন
+        </button>
+
+        <!-- Bot Verification Pin Challenge -->
+        <div id="captcha-box" class="hidden space-y-3 border-t pt-3">
+          <p class="text-xs text-center text-gray-600 font-bold">টাকা যোগ করতে সঠিক পিন নির্বাচন করুন: <span id="target-pin" class="text-red-600 text-lg font-black"></span></p>
+          <div id="pin-buttons" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WITHDRAW -->
+    <section id="section-withdraw" class="hidden bg-white p-4 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-gray-700 border-b pb-2">টাকা উত্তোলন (Withdraw)</h3>
+      <form id="withdraw-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600">মেথড নির্বাচন করুন</label>
+          <select id="withdraw-method" class="w-full p-2 border rounded mt-1 text-sm">
+            <option value="bkash">বিকাশ (bKash)</option>
+            <option value="nagad">নগদ (Nagad)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600">একাউন্ট নম্বর</label>
+          <input type="text" id="withdraw-number" required class="w-full p-2 border rounded mt-1 text-sm" placeholder="017xxxxxxxx">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600">পরিমাণ (সর্বনিম্ন ৳১০০)</label>
+          <input type="number" id="withdraw-amount" min="100" required class="w-full p-2 border rounded mt-1 text-sm" placeholder="100">
+        </div>
+        <button type="submit" class="w-full bg-green-600 text-white py-2.5 rounded font-bold shadow">উইথড্র রিকোয়েস্ট পাঠান</button>
+      </form>
+    </section>
+
+    <!-- TAB 3: REFERRAL -->
+    <section id="section-referral" class="hidden bg-white p-4 rounded-xl shadow space-y-3">
+      <h3 class="font-bold text-gray-700 border-b pb-2">রেফারেল ও ইনকাম কমিশন</h3>
+      <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-3 rounded-lg text-xs space-y-1">
+        <p>🎉 <b>প্রতি রেফারে বোনাস:</b> ৳২০.০০</p>
+        <p>💸 <b>কাজ করার কমিশন:</b> রেফারকৃত ইউজারের আয়ের ৫%</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-center py-2">
+        <div class="bg-gray-50 p-2 rounded border">
+          <p class="text-[10px] text-gray-500">মোট রেফারেল</p>
+          <p id="total-ref-count" class="text-base font-bold text-blue-600">0 জন</p>
+        </div>
+        <div class="bg-gray-50 p-2 rounded border">
+          <p class="text-[10px] text-gray-500">মোট কমিশন আর্নিং</p>
+          <p id="total-ref-earnings" class="text-base font-bold text-green-600">৳ 0.00</p>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">আপনার রেফারেল লিংক</label>
+        <div class="flex items-center space-x-2">
+          <input type="text" id="ref-link" readonly class="w-full p-2 border rounded bg-gray-50 text-xs" value="https://t.me/CligoBot?start=ref_12345">
+          <button id="copy-ref-btn" class="bg-blue-600 text-white px-3 py-2 rounded text-xs font-bold">কপি</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="section-history" class="hidden bg-white p-4 rounded-xl shadow space-y-3">
+      <h3 class="font-bold text-gray-700 border-b pb-2">উইথড্র হিস্টোরি</h3>
+      <div id="history-list" class="space-y-2 text-sm">
+        <p class="text-xs text-gray-400 text-center">কোনো হিস্টোরি পাওয়া যায়নি</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- আপনার দেওয়া এসডিকে (SDK) স্ক্রিপ্টটি এখানে বসানো হয়েছে -->
+  <script src='//libtl.com/sdk.js' data-zone='11447708' data-sdk='show_11447708'></script>
+
+  <!-- JS Logic & Firebase Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, getDoc, updateDoc, setDoc, arrayUnion, collection, addDoc, query, where, getDocs, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDk2gHBsEwghIBnd4lp74usg9FisO3DPGY",
+      authDomain: "zeimon-23d79.firebaseapp.com",
+      databaseURL: "https://zeimon-23d79-default-rtdb.firebaseio.com",
+      projectId: "zeimon-23d79",
+      storageBucket: "zeimon-23d79.firebasestorage.app",
+      messagingSenderId: "48513431475",
+      appId: "1:48513431475:web:2fcea8835141253ab2fdc6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let currentUser = { uid: "I3T4Hh7AQXawcQkOQhk4CzQQpjI3", balance: 0, trustScore: 100, completedTasks: [], referredBy: null, totalRefers: 0, refEarnings: 0 };
+    let currentTask = null;
+    let targetPinCode = null;
+
+    // --- Tab Switch Logic ---
+    function switchTab(tabName) {
+      ['tasks', 'withdraw', 'referral', 'history'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('border-b-2', 'border-blue-600', 'text-blue-600', 'font-bold');
+        document.getElementById(`tab-${t}`).classList.add('text-gray-500');
+      });
+      document.getElementById(`section-${tabName}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabName}`).classList.add('border-b-2', 'border-blue-600', 'text-blue-600', 'font-bold');
+
+      if(tabName === 'history') loadHistory();
+    }
+
+    // Attach Click Events to Tabs
+    document.getElementById('tab-tasks').addEventListener('click', () => switchTab('tasks'));
+    document.getElementById('tab-withdraw').addEventListener('click', () => switchTab('withdraw'));
+    document.getElementById('tab-referral').addEventListener('click', () => switchTab('referral'));
+    document.getElementById('tab-history').addEventListener('click', () => switchTab('history'));
+
+    // --- DOM Loaded Setup ---
+    window.addEventListener('DOMContentLoaded', async () => {
+      let referrerId = null;
+
+      if (window.Telegram?.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+        if (window.Telegram.WebApp.initDataUnsafe?.user) {
+          const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
+          currentUser.uid = tgUser.id.toString();
+          document.getElementById('user-name').innerText = tgUser.first_name;
+          if(tgUser.photo_url) document.getElementById('user-photo').src = tgUser.photo_url;
+        }
+
+        const startParam = window.Telegram.WebApp.initDataUnsafe?.start_param;
+        if (startParam) {
+          referrerId = startParam.replace('ref_', '');
+        }
+      }
+
+      document.getElementById('ref-link').value = `https://t.me/CligoBot?start=${currentUser.uid}`;
+      await syncUserData(referrerId);
+    });
+
+    async function syncUserData(referrerId = null) {
+      const userRef = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(userRef);
+
+      if (snap.exists()) {
+        const data = snap.data();
+        currentUser = { ...currentUser, ...data };
+      } else {
+        let newUserObj = { 
+          balance: 0, 
+          trustScore: 100, 
+          completedTasks: [],
+          referredBy: null,
+          totalRefers: 0,
+          refEarnings: 0
+        };
+
+        if (referrerId && referrerId !== currentUser.uid) {
+          const refUserRef = doc(db, "users", referrerId);
+          const refSnap = await getDoc(refUserRef);
+          
+          if (refSnap.exists()) {
+            newUserObj.referredBy = referrerId;
+            await updateDoc(refUserRef, {
+              balance: increment(20),
+              refEarnings: increment(20),
+              totalRefers: increment(1)
+            });
+          }
+        }
+
+        await setDoc(userRef, newUserObj);
+        currentUser = { ...currentUser, ...newUserObj };
+      }
+
+      document.getElementById('balance').innerText = currentUser.balance.toFixed(2);
+      document.getElementById('trust-score').innerText = currentUser.trustScore;
+      document.getElementById('completed-count').innerText = currentUser.completedTasks ? currentUser.completedTasks.length : 0;
+      document.getElementById('total-ref-count').innerText = `${currentUser.totalRefers || 0} জন`;
+      document.getElementById('total-ref-earnings').innerText = `৳ ${(currentUser.refEarnings || 0).toFixed(2)}`;
+    }
+
+    function getCalculatedReward(task) {
+      if(task.reward) return Number(task.reward);
+      const type = (task.type || '').toLowerCase();
+      if(type.includes('like')) return 0.30;
+      if(type.includes('follow') || type.includes('sub')) return 0.70;
+      return 0.50;
+    }
+
+    // --- Load Task ---
+    async function loadNextTask() {
+      const q = collection(db, "tasks");
+      const querySnapshot = await getDocs(q);
+      let tasks = [];
+      
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        const isCompleted = currentUser.completedTasks && currentUser.completedTasks.includes(doc.id);
+        const hasViewsLeft = data.viewsLeft === undefined || data.viewsLeft > 0;
+        
+        if (!isCompleted && hasViewsLeft) {
+          tasks.push({ id: doc.id, ...data });
+        }
+      });
+
+      if (tasks.length === 0) {
+        document.getElementById('task-container').classList.add('hidden');
+        alert("বর্তমানে কোনো নতুন কাজ খালি নেই! পরবর্তীতে আবার চেষ্টা করুন।");
+        return;
+      }
+
+      currentTask = tasks[0];
+      const reward = getCalculatedReward(currentTask);
+      currentTask.calculatedReward = reward;
+
+      const taskType = currentTask.type || 'Task';
+      document.getElementById('task-title').innerText = `কাজ: ${taskType}`;
+      document.getElementById('task-reward-badge').innerText = `+৳${reward.toFixed(2)}`;
+      document.getElementById('task-link').href = currentTask.link;
+      
+      if(taskType.toLowerCase().includes('like')) {
+        document.getElementById('task-instruction').innerHTML = `১. লিংকে গিয়ে পোস্টটিতে <b>লাইক (Like)</b> দিন।<br>২. ফিরে এসে "টাকা ক্লাইম করুন" চাপুন।`;
+      } else if(taskType.toLowerCase().includes('follow')) {
+        document.getElementById('task-instruction').innerHTML = `১. লিংকে গিয়ে অ্যাকাউন্টটি <b>ফলো (Follow)</b> করুন।<br>২. ফিরে এসে "টাকা ক্লাইম করুন" চাপুন।`;
+      }
+
+      document.getElementById('task-container').classList.remove('hidden');
+      document.getElementById('claim-btn').classList.add('hidden');
+      document.getElementById('timer-box').classList.add('hidden');
+      document.getElementById('captcha-box').classList.add('hidden');
+      document.getElementById('task-link').classList.remove('hidden');
+    }
+
+    document.getElementById('start-task-btn').addEventListener('click', loadNextTask);
+
+    // --- Task Link Click & Timer ---
+    document.getElementById('task-link').addEventListener('click', (e) => {
+      if(!currentTask) return;
+
+      if(window.Telegram?.WebApp?.openLink) {
+        e.preventDefault();
+        window.Telegram.WebApp.openLink(currentTask.link);
+      }
+
+      document.getElementById('timer-box').classList.remove('hidden');
+      let count = 3;
+      document.getElementById('seconds').innerText = count;
+      
+      const interval = setInterval(() => {
+        count--;
+        document.getElementById('seconds').innerText = count;
+        if (count <= 0) {
+          clearInterval(interval);
+          document.getElementById('timer-box').classList.add('hidden');
+          document.getElementById('task-link').classList.add('hidden');
+          document.getElementById('claim-btn').classList.remove('hidden');
+        }
+      }, 1000);
+    });
+
+    // --- Captcha Pin Challenge ---
+    function showCaptcha() {
+      targetPinCode = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('target-pin').innerText = targetPinCode;
+      
+      let options = [targetPinCode];
+      while(options.length < 4) {
+        let rand = Math.floor(1000 + Math.random() * 9000);
+        if(!options.includes(rand)) options.push(rand);
+      }
+      options.sort(() => Math.random() - 0.5);
+
+      const btnContainer = document.getElementById('pin-buttons');
+      btnContainer.innerHTML = '';
+      options.forEach(num => {
+        const btn = document.createElement('button');
+        btn.className = "bg-gray-200 hover:bg-blue-600 hover:text-white py-2.5 rounded font-bold transition text-sm";
+        btn.innerText = num;
+        btn.onclick = () => verifyCaptcha(num);
+        btnContainer.appendChild(btn);
+      });
+
+      document.getElementById('claim-btn').classList.add('hidden');
+      document.getElementById('captcha-box').classList.remove('hidden');
+    }
+
+    document.getElementById('claim-btn').addEventListener('click', showCaptcha);
+
+    // --- Verify Captcha & Reward ---
+    async function verifyCaptcha(selectedNum) {
+      if (selectedNum === targetPinCode) {
+        const taskReward = currentTask.calculatedReward || getCalculatedReward(currentTask);
+        const newBalance = currentUser.balance + taskReward;
+        const userRef = doc(db, "users", currentUser.uid);
+        
+        await updateDoc(userRef, {
+          balance: newBalance,
+          completedTasks: arrayUnion(currentTask.id)
+        });
+
+        if (currentUser.referredBy) {
+          const commission = taskReward * 0.05;
+          if (commission > 0) {
+            const refUserRef = doc(db, "users", currentUser.referredBy);
+            await updateDoc(refUserRef, {
+              balance: increment(commission),
+              refEarnings: increment(commission)
+            });
+          }
+        }
+
+        const taskRef = doc(db, "tasks", currentTask.id);
+        const taskSnap = await getDoc(taskRef);
+        if(taskSnap.exists() && taskSnap.data().viewsLeft) {
+          await updateDoc(taskRef, { viewsLeft: taskSnap.data().viewsLeft - 1 });
+        }
+
+        alert(`অভিনন্দন! আপনার একাউন্টে ৳${taskReward.toFixed(2)} যোগ করা হয়েছে।`);
+        
+        await syncUserData();
+        loadNextTask();
+      } else {
+        alert("ভুল পিন সিলেক্ট করেছেন! আবার চেষ্টা করুন।");
+      }
+    }
+
+    // --- Withdraw Logic ---
+    document.getElementById('withdraw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const method = document.getElementById('withdraw-method').value;
+      const number = document.getElementById('withdraw-number').value;
+      const amount = Number(document.getElementById('withdraw-amount').value);
+
+      if (amount > currentUser.balance) {
+        alert("আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই!");
+        return;
+      }
+
+      await addDoc(collection(db, "withdrawals"), {
+        userId: currentUser.uid,
+        method,
+        number,
+        amount,
+        status: "Pending",
+        timestamp: new Date().toISOString()
+      });
+
+      const userRef = doc(db, "users", currentUser.uid);
+      await updateDoc(userRef, { balance: currentUser.balance - amount });
+
+      alert("উইথড্র রিকোয়েস্ট সফল হয়েছে!");
+      document.getElementById('withdraw-amount').value = '';
+      await syncUserData();
+      loadHistory();
+    });
+
+    // --- Load History ---
+    async function loadHistory() {
+      const q = query(collection(db, "withdrawals"), where("userId", "==", currentUser.uid))
